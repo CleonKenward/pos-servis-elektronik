@@ -1,0 +1,126 @@
+# 03 — Database Schema (PostgreSQL / Supabase)
+
+## 1. Skema SQL 6 Tabel Inti
+Simpan sebagai migrasi SQL di Supabase (`supabase/migrations/0001_init.sql`):
+
+```sql
+-- 1. Tabel Pengguna Staf (Admin & Teknisi)
+-- id dihubungkan dengan auth.users(id) Supabase Auth
+CREATE TABLE users (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(100) UNIQUE NOT NULL,
+  role VARCHAR(20) NOT NULL CHECK (role IN ('ADMIN', 'TECHNICIAN')),
+  fcm_token TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 2. Tabel Customer
+CREATE TABLE customers (
+  id BIGSERIAL PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  phone_wa VARCHAR(20) UNIQUE NOT NULL, -- Format wajib: 628xxxxxxxxxx
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 3. Tabel Order Servis
+CREATE TABLE service_orders (
+  id BIGSERIAL PRIMARY KEY,
+  ticket_code VARCHAR(30) UNIQUE NOT NULL,         -- Contoh: SRV-2611-001
+  tracking_token VARCHAR(64) UNIQUE NOT NULL,      -- Random hex/UUID untuk URL /track/[token]
+  customer_id BIGINT NOT NULL REFERENCES customers(id),
+  technician_id UUID REFERENCES users(id),
+
+  -- Info Unit
+  device_name VARCHAR(150) NOT NULL,
+  initial_complaint TEXT NOT NULL,
+  accessories TEXT,
+
+  -- Diagnosa, Harga & Status
+  diagnosis TEXT,
+  estimated_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  status VARCHAR(30) NOT NULL DEFAULT 'BELUM_DIKERJAKAN' CHECK (
+    status IN (
+      'BELUM_DIKERJAKAN', 'PENGECEKAN', 'PEMBAHASAN_HARGA',
+      'DISETUJUI', 'DALAM_PENGERJAAN', 'SELESAI',
+      'BATAL', 'PENGEMBALIAN', 'SUDAH_DIAMBIL', 'KEDALUWARSA'
+    )
+  ),
+  approval_source VARCHAR(20) CHECK (
+    approval_source IN ('WEB', 'MANUAL_WA', 'AUTO_TIMEOUT')
+  ),
+
+  -- Kontrol Cron Job & Tenggat Waktu
+  quote_sent_at TIMESTAMPTZ,
+  quote_reminder_sent BOOLEAN NOT NULL DEFAULT FALSE,
+  ready_at TIMESTAMPTZ,
+  reminder_date DATE,                              -- Hari kerja ke-4 (skip Minggu)
+  pickup_deadline DATE,                            -- Hari kerja ke-5 (skip Minggu)
+  reminder_day4_sent BOOLEAN NOT NULL DEFAULT FALSE,
+
+  -- Ringkasan Pembayaran POS
+  payment_status VARCHAR(20) NOT NULL DEFAULT 'UNPAID' CHECK (
+    payment_status IN ('UNPAID', 'PAID')
+  ),
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 4. Tabel Foto Kondisi Barang
+CREATE TABLE order_photos (
+  id BIGSERIAL PRIMARY KEY,
+  order_id BIGINT NOT NULL REFERENCES service_orders(id) ON DELETE CASCADE,
+  photo_url TEXT NOT NULL,
+  stage VARCHAR(20) NOT NULL DEFAULT 'DROP_OFF' CHECK (
+    stage IN ('DROP_OFF', 'AFTER_REPAIR')
+  ),
+  uploaded_by UUID REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 5. Tabel Riwayat Timeline Status
+CREATE TABLE status_logs (
+  id BIGSERIAL PRIMARY KEY,
+  order_id BIGINT NOT NULL REFERENCES service_orders(id) ON DELETE CASCADE,
+  status VARCHAR(30) NOT NULL,
+  actor_type VARCHAR(20) NOT NULL CHECK (
+    actor_type IN ('ADMIN', 'TECHNICIAN', 'CUSTOMER', 'SYSTEM')
+  ),
+  actor_id UUID,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 6. Tabel Pembayaran POS
+CREATE TABLE payments (
+  id BIGSERIAL PRIMARY KEY,
+  order_id BIGINT NOT NULL REFERENCES service_orders(id) ON DELETE CASCADE,
+  amount NUMERIC(12, 2) NOT NULL,
+  method VARCHAR(20) NOT NULL CHECK (method IN ('CASH', 'QRIS')),
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (
+    status IN ('PENDING', 'PAID', 'EXPIRED')
+  ),
+  qris_reference_id VARCHAR(100),                  -- Opsional jika QRIS dinamis
+  proof_image_url TEXT,                            -- Bukti bayar jika QRIS statis
+  verified_by UUID REFERENCES users(id),
+  paid_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Index untuk performa query antrean, tracking, dan cron job
+CREATE INDEX idx_service_orders_status ON service_orders(status);
+CREATE INDEX idx_service_orders_tracking_token ON service_orders(tracking_token);
+CREATE INDEX idx_service_orders_pickup_deadline ON service_orders(pickup_deadline);
+CREATE INDEX idx_service_orders_quote_sent_at ON service_orders(quote_sent_at);
+CREATE INDEX idx_status_logs_order_id ON status_logs(order_id);
+CREATE INDEX idx_order_photos_order_id ON order_photos(order_id);
+CREATE INDEX idx_payments_order_id ON payments(order_id);
+```
+
+## 2. Aturan Format & Generator Data
+- **Nomor WA (`phone_wa`)**: Bersihkan spasi/strip/tanda `+`. Jika diawali `08`, ubah menjadi `628`. Jika diawali `8`, tambahkan `62`. Tolak jika panjang < 10 atau > 15 digit.
+- **Kode Tiket (`ticket_code`)**: Format `SRV-YYMM-XXX` (contoh: `SRV-2611-001`), nomor urut reset tiap bulan atau auto-increment aman dari duplikasi.
+- **Tracking Token (`tracking_token`)**: Gunakan `crypto.randomBytes(16).toString('hex')` (32 karakter acak aman) atau `crypto.randomUUID()`.
+- **Supabase Storage Bucket**: Buat bucket `order-photos` (public read untuk URL foto di Web Tracking, upload hanya diizinkan untuk user terautentikasi dengan role `ADMIN`/`TECHNICIAN`).
+- **Supabase Realtime**: Aktifkan publikasi Realtime pada tabel `service_orders` agar layar Teknisi menerima event perubahan status (`DISETUJUI` / `BATAL`) secara instan.

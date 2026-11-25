@@ -1,0 +1,102 @@
+# 04 — API Contracts (`apps/web/src/app/api/**`)
+
+Semua response menggunakan JSON dengan format konsisten:
+- Sukses: `{ "data": ... }`
+- Error: `{ "error": { "code": "ERROR_CODE", "message": "Pesan ramah pengguna" } }`
+
+## 1. Endpoint Staf (Wajib Auth Session Admin / Teknisi)
+
+### `POST /api/orders` (Role: `ADMIN`)
+Membuat order servis baru, upsert customer berdasarkan `phone_wa`, simpan URL foto awal, catat `status_logs`, dan trigger WA bukti terima.
+- **Request Body**:
+```json
+{
+  "customerName": "Budi Santoso",
+  "phoneWa": "081234567890",
+  "deviceName": "Laptop Asus VivoBook 14",
+  "initialComplaint": "Mati total saat dicas",
+  "accessories": "Charger original, tas laptop",
+  "photoUrls": ["https://.../orders/SRV-2611-001/1732510000_0.webp"]
+}
+```
+- **Response `201 Created`**: Data order lengkap termasuk `ticket_code`, `tracking_token`, dan `trackingUrl`.
+
+### `GET /api/orders?status=PENGECEKAN&search=SRV` (Role: `ADMIN`, `TECHNICIAN`)
+Mengambil daftar antrean order beserta nama customer, jumlah foto, dan info status pembayaran. Diurutkan terbaru atau berdasarkan prioritas status.
+
+### `GET /api/orders/[id]` (Role: `ADMIN`, `TECHNICIAN`)
+Mengambil detail lengkap satu order: data customer, foto (`order_photos`), timeline (`status_logs`), dan riwayat `payments`.
+
+### `POST /api/orders/[id]/quote` (Role: `TECHNICIAN`, `ADMIN`)
+Input diagnosa dan estimasi biaya saat status `PENGECEKAN` -> mengubah status menjadi `PEMBAHASAN_HARGA`, mengisi `quote_sent_at`, dan mengirim WA rincian harga + link tracking.
+- **Request Body**:
+```json
+{
+  "diagnosis": "IC Power rusak, perlu penggantian komponen",
+  "estimatedPrice": 350000
+}
+```
+
+### `PATCH /api/orders/[id]/status` (Role: `ADMIN`, `TECHNICIAN`)
+Mengubah status order sesuai matriks transisi valid di `docs/02-state-machine-rules.md`.
+- **Request Body**:
+```json
+{
+  "targetStatus": "DISETUJUI",
+  "notes": "Customer setuju lewat chat WA langsung"
+}
+```
+- **Aturan Khusus**:
+  - Jika transisi dari `PEMBAHASAN_HARGA` -> `DISETUJUI` / `BATAL`, gunakan **Atomic Update** dengan `approval_source = 'MANUAL_WA'`. Jika sudah berubah, kembalikan **`409 Conflict`**.
+  - Jika `targetStatus` = `SELESAI` atau `PENGEMBALIAN`, otomatis hitung `reminder_date` (H+4) & `pickup_deadline` (H+5 skip Minggu) dan kirim WA notifikasi ambil.
+  - Jika `targetStatus` = `SUDAH_DIAMBIL` dari `SELESAI`, validasi `payment_status === 'PAID'`.
+
+### `POST /api/orders/[id]/payments` (Role: `ADMIN`)
+Mencatat pembayaran Cash atau memverifikasi pembayaran QRIS statis.
+- **Request Body**:
+```json
+{
+  "method": "CASH",
+  "amount": 350000,
+  "markAsPickedUp": true
+}
+```
+- Mengubah `payments.status = 'PAID'`, `service_orders.payment_status = 'PAID'`, opsional langsung pindah status ke `SUDAH_DIAMBIL`, dan mengirim WA struk lunas digital.
+
+### `GET /api/reports/daily?date=2026-11-25` (Role: `ADMIN`)
+Menampilkan rekap omzet harian (total Cash, total QRIS, total keseluruhan, jumlah order masuk, dan jumlah order selesai/diambil pada tanggal tersebut).
+
+---
+
+## 2. Endpoint Publik Customer (Tanpa Login, Dilindungi `tracking_token`)
+
+### `GET /api/track/[token]`
+Mengambil data publik order untuk Web Monitoring:
+- `ticket_code`, `device_name`, `initial_complaint`, `accessories`, `diagnosis`, `estimated_price`, `status`, `payment_status`, `pickup_deadline`, `photos`, `timeline` (`status_logs`), serta info pembayaran QRIS jika `status === 'SELESAI'`.
+- **Privasi**: Jangan kembalikan nomor HP penuh customer atau data internal staf (`email`, `fcm_token`). Return `404` jika token tidak ditemukan.
+
+### `POST /api/track/[token]/confirm`
+Eksekusi tombol **Setuju Servis** atau **Batalkan** oleh Customer.
+- **Request Body**:
+```json
+{
+  "decision": "APPROVE"
+}
+```
+*(Nilai valid: `"APPROVE"` -> `DISETUJUI`, `"CANCEL"` -> `BATAL`)*
+- **Atomic Update**: Hanya berhasil jika `status === 'PEMBAHASAN_HARGA'`. Set `approval_source = 'WEB'`.
+- **Error `409 Conflict`**: Jika status bukan lagi `PEMBAHASAN_HARGA` (misalnya sudah dikonfirmasi Admin lewat chat WA atau sudah timeout H+3).
+
+### `POST /api/track/[token]/qris-proof`
+*(Untuk mode QRIS Statis)* Customer mengunggah foto bukti bayar QRIS saat status `SELESAI` dan `payment_status = 'UNPAID'`. Menyimpan record `payments` dengan `status = 'PENDING'` agar Admin bisa verifikasi di aplikasi kasir.
+
+---
+
+## 3. Endpoint Internal & Webhook
+
+### `POST /api/cron/daily`
+- **Auth**: Header `Authorization: Bearer <CRON_SECRET>`.
+- Menjalankan 4 pengecekan harian (H+2 pengingat harga, H+3 batal otomatis, H+4 pengingat ambil, H+5 kedaluwarsa) dan mengembalikan ringkasan jumlah tiket yang diproses.
+
+### `POST /api/webhooks/payment` *(Opsional untuk upgrade QRIS Dinamis Midtrans/Xendit)*
+- Verifikasi signature payment gateway -> update `payments.status = 'PAID'` dan `service_orders.payment_status = 'PAID'` -> kirim WA konfirmasi lunas.
