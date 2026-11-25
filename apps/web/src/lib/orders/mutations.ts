@@ -3,13 +3,13 @@ import {
   normalizePhoneWa, ticketCodePrefix,
 } from "./helpers";
 import { ApiError, apiData, parseOrderId, parseTrackingToken, readJsonObject, requireStaff } from "./http";
+import { notifyOrder, type NotificationOrder } from "./notifications";
 import { isOrderStatus, validateTransition, type ActorType, type OrderStatus, type PaymentStatus } from "./state-machine";
 import { adminClient } from "../supabase/admin";
 
 type Database = ReturnType<typeof adminClient>;
 type Actor = { type: ActorType; id: string | null };
-type TransitionedOrder = {
-  status: OrderStatus;
+type TransitionedOrder = NotificationOrder & {
   approval_source: "WEB" | "MANUAL_WA" | "AUTO_TIMEOUT" | null;
 };
 
@@ -71,6 +71,7 @@ export async function createOrder(request: Request): Promise<Response> {
     p_actor_id: staff.id,
   }).single();
   if (error) throw error;
+  await notifyOrder(db, request.url, data as NotificationOrder, { customer: { name: customerName, phone_wa: phoneWa } });
   return apiData({ ...(data as Record<string, unknown>), trackingUrl }, 201);
 }
 
@@ -91,7 +92,7 @@ type TransitionCommand = {
   quote?: { diagnosis: string; estimatedPrice: number };
 };
 
-async function transitionOrder(db: Database, command: TransitionCommand) {
+export async function transitionOrder(db: Database, command: TransitionCommand) {
   const { id, from, to, actor, paymentStatus, notes, quote } = command;
   const validation = validateTransition(from, to, actor.type, paymentStatus);
   if (!validation.valid) {
@@ -144,10 +145,12 @@ export async function submitQuote(request: Request, orderId: string): Promise<Re
 
   const db = adminClient();
   const order = await orderForTransition(db, id);
-  return apiData(await transitionOrder(db, {
+  const updated = await transitionOrder(db, {
     id, from: order.status, to: "PEMBAHASAN_HARGA", actor: { type: staff.role, id: staff.id },
     quote: { diagnosis, estimatedPrice },
-  }));
+  });
+  await notifyOrder(db, request.url, updated, { orderId: id });
+  return apiData(updated);
 }
 
 export async function changeStatus(request: Request, orderId: string): Promise<Response> {
@@ -162,10 +165,12 @@ export async function changeStatus(request: Request, orderId: string): Promise<R
   const notes = readOptionalText(body.notes, "Catatan");
   const db = adminClient();
   const order = await orderForTransition(db, id);
-  return apiData(await transitionOrder(db, {
+  const updated = await transitionOrder(db, {
     id, from: to === "DISETUJUI" || to === "BATAL" ? "PEMBAHASAN_HARGA" : order.status, to,
     actor: { type: staff.role, id: staff.id }, paymentStatus: order.payment_status, notes,
-  }));
+  });
+  await notifyOrder(db, request.url, updated, { orderId: id });
+  return apiData(updated);
 }
 
 export async function confirmTrackedOrder(request: Request, tokenParam: string): Promise<Response> {

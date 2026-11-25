@@ -51,6 +51,9 @@ Mengubah status order sesuai matriks transisi valid di `docs/02-state-machine-ru
   - Jika transisi dari `PEMBAHASAN_HARGA` -> `DISETUJUI` / `BATAL`, gunakan **Atomic Update** dengan `approval_source = 'MANUAL_WA'`. Jika sudah berubah, kembalikan **`409 Conflict`**.
   - Jika `targetStatus` = `SELESAI` atau `PENGEMBALIAN`, otomatis hitung `reminder_date` (H+4) & `pickup_deadline` (H+5 skip Minggu) dan kirim WA notifikasi ambil.
   - Jika `targetStatus` = `SUDAH_DIAMBIL` dari `SELESAI`, validasi `payment_status === 'PAID'`.
+  - Saat status menjadi `SUDAH_DIAMBIL`, kirim struk digital dari data pembayaran lunas atau konfirmasi pengambilan jika data struk tidak tersedia.
+
+Pembuatan order, pengiriman penawaran, dan perubahan status menyimpan data dan audit terlebih dahulu. Kegagalan WhatsApp dicatat tanpa mengubah respons transaksi yang berhasil.
 
 ### `POST /api/orders/[id]/payments` (Role: `ADMIN`)
 Mencatat pembayaran Cash atau memverifikasi pembayaran QRIS statis.
@@ -99,7 +102,8 @@ Eksekusi tombol **Setuju Servis** atau **Batalkan** oleh Customer.
 
 ### `POST /api/cron/daily`
 - **Auth**: Header `Authorization: Bearer <CRON_SECRET>`.
-- Menjalankan 4 pengecekan harian (H+2 pengingat harga, H+3 batal otomatis, H+4 pengingat ambil, H+5 kedaluwarsa) dan mengembalikan ringkasan jumlah tiket yang diproses.
+- Menjalankan pengecekan harian dengan urutan H+3 batal otomatis, H+2 pengingat harga, lewat H+5 kedaluwarsa, lalu H+4 pengingat ambil.
+- Ringkasan di `data` berisi `quotesCancelled`, `quoteRemindersSent`, `pickupsExpired`, `pickupRemindersSent`, dan `reminderFailures`. Pengingat dihitung saat provider menerima pesan. Jika provider menolak pengiriman, pengingat tetap dapat dicoba kembali selama tiket masih memenuhi syarat.
 
 ### `POST /api/webhooks/payment` *(Opsional untuk upgrade QRIS Dinamis Midtrans/Xendit)*
 - Verifikasi signature payment gateway -> update `payments.status = 'PAID'` dan `service_orders.payment_status = 'PAID'` -> kirim WA konfirmasi lunas.

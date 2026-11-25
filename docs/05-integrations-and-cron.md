@@ -12,6 +12,7 @@ Script berjalan sebagai proses Node.js terpisah di laptop kasir atau VPS, menggu
    - Wajib cek header `x-api-key` cocok dengan `WA_BOT_API_KEY`.
    - `GET /health`: Mengembalikan status koneksi WA (`connected` | `connecting` | `qr_required` | `disconnected`).
    - `POST /send`: Body `{ "phone": "628xxxx", "message": "Teks pesan" }`.
+   - `POST /send` mengembalikan `202` saat pesan masuk antrean dan `503` saat WhatsApp belum terhubung atau antrean penuh.
 3. **Antrean & Anti-Spam Delay**:
    - Gunakan antrean (*in-memory queue*) sederhana di `wa-bot` dengan jeda acak **2–4 detik** antar pesan keluar agar nomor WA toko aman dari pembatasan.
    - Format JID Baileys: `${phone}@s.whatsapp.net`.
@@ -21,6 +22,12 @@ Script berjalan sebagai proses Node.js terpisah di laptop kasir atau VPS, menggu
 Buat interface `WhatsAppProvider` di `apps/web/src/lib/whatsapp/`:
 - `MockWhatsAppProvider` (`WA_PROVIDER=mock`): Mencetak nomor tujuan dan isi pesan ke console/log (dipakai saat development & automated testing).
 - `BaileysHttpProvider` (`WA_PROVIDER=baileys`): Mengirim `POST` ke `${WA_BOT_URL}/send` dengan header `x-api-key`. Kegagalan kirim WA tidak boleh menggagalkan penyimpanan database utama — catat error di log agar bisa di-retry.
+
+### Menjalankan Bot
+
+Isi `services/wa-bot/.env` dari `.env.example` dan gunakan `WA_BOT_API_KEY` serta `CRON_SECRET` yang sama di `apps/web/.env.local`. Pertahankan `WA_PROVIDER=mock` untuk pengujian. Saat beralih ke `baileys`, arahkan `WA_BOT_URL` ke bot dan isi `WEB_APP_URL` di konfigurasi web dengan URL publik yang akan diterima customer.
+
+Jalankan `npm run dev -w services/wa-bot` dari root proyek dan pindai QR dari akun WhatsApp toko. Untuk hasil kompilasi, jalankan `npm run build` dan `npm run start -w services/wa-bot`. Sesi disimpan di `services/wa-bot/auth_info/` saat bot dijalankan sebagai workspace npm.
 
 ---
 
@@ -59,6 +66,7 @@ Halo Kak {customerName}, sekadar mengingatkan untuk konfirmasi biaya servis tike
 Jika belum ada konfirmasi hingga besok (hari ke-3), sistem akan otomatis membatalkan servis dan merakit ulang unit Anda.
 Konfirmasi cepat di sini: {trackingUrl}
 ```
+Jika H+3 melewati Minggu, gunakan tanggal konfirmasi dalam pesan.
 
 4. **Selesai / Siap Diambil (`SELESAI`)**
 ```text
@@ -88,6 +96,7 @@ Besok ({formattedPickupDeadline}) adalah hari terakhir batas pengambilan 5 hari 
 
 Link detail: {trackingUrl}
 ```
+Gunakan tanggal pengambilan jika tenggat melewati Minggu, atau "Hari ini" jika pengingat baru terkirim pada tanggal tenggat.
 
 7. **Struk Lunas Digital (`SUDAH_DIAMBIL`)**
 ```text

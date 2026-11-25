@@ -7,6 +7,7 @@ import type { OrderStatus } from "./state-machine";
 
 vi.mock("../supabase/admin", () => ({ adminClient: vi.fn() }));
 vi.mock("../supabase/server", () => ({ serverClient: vi.fn() }));
+vi.mock("../whatsapp", () => ({ buildTrackingUrl: vi.fn(), sendWhatsApp: vi.fn() }));
 
 const id = "42";
 const token = "5a0d47a7f77d587070a4a6e9293549a7";

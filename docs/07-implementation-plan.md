@@ -20,11 +20,11 @@ Codex wajib mengerjakan satu fase secara tuntas, memastikan test lulus, lalu men
   - [x] Skenario *double confirmation* (`WEB` vs `MANUAL_WA`) menghasilkan `409 Conflict`.
 
 ## Phase 3 — Script WA Bot Mandiri (Baileys), Adapter, Realtime & Cron Job
-- [ ] Bangun `services/wa-bot`: koneksi `@whiskeysockets/baileys`, penyimpanan sesi `auth_info/`, QR terminal, auto-reconnect, queue pengiriman berjeda 2–4 detik, dan Express API (`GET /health`, `POST /send` dengan `x-api-key`).
-- [ ] Bangun `WhatsAppProvider` di `apps/web` (`MockWhatsAppProvider` & `BaileysHttpProvider`) serta 7 template pesan WA di `templates.ts`.
-- [ ] Hubungkan trigger kirim WA otomatis pada event order (`BELUM_DIKERJAKAN`, `PEMBAHASAN_HARGA`, `SELESAI`, `PENGEMBALIAN`, `SUDAH_DIAMBIL`).
-- [ ] Bangun endpoint `POST /api/cron/daily` (dilindungi `CRON_SECRET`) untuk H+2, H+3, H+4, H+5 beserta unit test logika cron-nya.
-- [ ] Pasang `node-cron` pukul 09.00 WIB di `services/wa-bot` untuk memanggil `/api/cron/daily`.
+- [x] Bangun `services/wa-bot`: koneksi `@whiskeysockets/baileys`, penyimpanan sesi `auth_info/`, QR terminal, auto-reconnect, queue pengiriman berjeda 2–4 detik, dan Express API (`GET /health`, `POST /send` dengan `x-api-key`).
+- [x] Bangun `WhatsAppProvider` di `apps/web` (`MockWhatsAppProvider` & `BaileysHttpProvider`) serta 7 template pesan WA di `templates.ts`.
+- [x] Hubungkan trigger kirim WA otomatis pada event order (`BELUM_DIKERJAKAN`, `PEMBAHASAN_HARGA`, `SELESAI`, `PENGEMBALIAN`, `SUDAH_DIAMBIL`).
+- [x] Bangun endpoint `POST /api/cron/daily` (dilindungi `CRON_SECRET`) untuk H+2, H+3, H+4, H+5 beserta unit test logika cron-nya.
+- [x] Pasang `node-cron` pukul 09.00 WIB di `services/wa-bot` untuk memanggil `/api/cron/daily`.
 
 ## Phase 4 — Aplikasi HP Admin & Teknisi + Kompresi Foto
 - [ ] Bangun helper kompresi gambar client-side (`browser-image-compression`, max 1080px, `< 300 KB`) dan uploader ke Supabase Storage `order-photos`.
