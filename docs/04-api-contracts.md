@@ -47,6 +47,7 @@ Mengubah status order sesuai matriks transisi valid di `docs/02-state-machine-ru
 }
 ```
 - **Aturan Khusus**:
+  - Untuk masuk ke `PEMBAHASAN_HARGA`, gunakan `POST /api/orders/[id]/quote` dengan diagnosa dan estimasi biaya.
   - Jika transisi dari `PEMBAHASAN_HARGA` -> `DISETUJUI` / `BATAL`, gunakan **Atomic Update** dengan `approval_source = 'MANUAL_WA'`. Jika sudah berubah, kembalikan **`409 Conflict`**.
   - Jika `targetStatus` = `SELESAI` atau `PENGEMBALIAN`, otomatis hitung `reminder_date` (H+4) & `pickup_deadline` (H+5 skip Minggu) dan kirim WA notifikasi ambil.
   - Jika `targetStatus` = `SUDAH_DIAMBIL` dari `SELESAI`, validasi `payment_status === 'PAID'`.
@@ -74,6 +75,8 @@ Menampilkan rekap omzet harian (total Cash, total QRIS, total keseluruhan, jumla
 Mengambil data publik order untuk Web Monitoring:
 - `ticket_code`, `device_name`, `initial_complaint`, `accessories`, `diagnosis`, `estimated_price`, `status`, `payment_status`, `pickup_deadline`, `photos`, `timeline` (`status_logs`), serta info pembayaran QRIS jika `status === 'SELESAI'`.
 - **Privasi**: Jangan kembalikan nomor HP penuh customer atau data internal staf (`email`, `fcm_token`). Return `404` jika token tidak ditemukan.
+- Setiap entri `timeline` publik berisi `status` dan `created_at`. Catatan dan identitas pencatat tersedia di detail staf.
+- Untuk order `SELESAI` yang belum dibayar, `qris` berisi `mode: "static"`, `image_url`, dan `amount` dalam rupiah. `QRIS_IMAGE_URL` mengatur URL gambar dan menggunakan `/images/qris-toko.png` secara default. `qris` bernilai `null` untuk kondisi lain.
 
 ### `POST /api/track/[token]/confirm`
 Eksekusi tombol **Setuju Servis** atau **Batalkan** oleh Customer.

@@ -10,14 +10,14 @@ Codex wajib mengerjakan satu fase secara tuntas, memastikan test lulus, lalu men
 - [x] Buat template `.env.example` untuk `apps/web` dan `services/wa-bot`.
 
 ## Phase 2 — State Machine, API Inti, Atomic Update & Unit Test
-- [ ] Buat helper `normalizePhoneWa()`, `generateTicketCode()`, `generateTrackingToken()`, dan `addWorkingDaysSkipSunday()` (WIB).
-- [ ] Buat validator transisi status (State Machine) sesuai `docs/02-state-machine-rules.md`.
-- [ ] Bangun API `POST /api/orders`, `GET /api/orders`, `GET /api/orders/[id]`, `POST /api/orders/[id]/quote`, `PATCH /api/orders/[id]/status`.
-- [ ] Bangun API publik `GET /api/track/[token]` dan `POST /api/track/[token]/confirm` dengan proteksi **Atomic Update** (`409 Conflict`).
-- [ ] Tulis unit test Vitest untuk:
-  - [ ] `addWorkingDaysSkipSunday()` (kasus mulai Jumat, Sabtu, dan melewati 1–2 hari Minggu).
-  - [ ] Validasi transisi status valid vs tidak valid.
-  - [ ] Skenario *double confirmation* (`WEB` vs `MANUAL_WA`) menghasilkan `409 Conflict`.
+- [x] Buat helper `normalizePhoneWa()`, `generateTicketCode()`, `generateTrackingToken()`, dan `addWorkingDaysSkipSunday()` (WIB).
+- [x] Buat validator transisi status (State Machine) sesuai `docs/02-state-machine-rules.md`.
+- [x] Bangun API `POST /api/orders`, `GET /api/orders`, `GET /api/orders/[id]`, `POST /api/orders/[id]/quote`, `PATCH /api/orders/[id]/status`.
+- [x] Bangun API publik `GET /api/track/[token]` dan `POST /api/track/[token]/confirm` dengan proteksi **Atomic Update** (`409 Conflict`).
+- [x] Tulis unit test Vitest untuk:
+  - [x] `addWorkingDaysSkipSunday()` (kasus mulai Jumat, Sabtu, dan melewati 1–2 hari Minggu).
+  - [x] Validasi transisi status valid vs tidak valid.
+  - [x] Skenario *double confirmation* (`WEB` vs `MANUAL_WA`) menghasilkan `409 Conflict`.
 
 ## Phase 3 — Script WA Bot Mandiri (Baileys), Adapter, Realtime & Cron Job
 - [ ] Bangun `services/wa-bot`: koneksi `@whiskeysockets/baileys`, penyimpanan sesi `auth_info/`, QR terminal, auto-reconnect, queue pengiriman berjeda 2–4 detik, dan Express API (`GET /health`, `POST /send` dengan `x-api-key`).

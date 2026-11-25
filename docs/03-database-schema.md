@@ -120,7 +120,16 @@ CREATE INDEX idx_payments_order_id ON payments(order_id);
 
 ## 2. Aturan Format & Generator Data
 - **Nomor WA (`phone_wa`)**: Bersihkan spasi/strip/tanda `+`. Jika diawali `08`, ubah menjadi `628`. Jika diawali `8`, tambahkan `62`. Tolak jika panjang < 10 atau > 15 digit.
-- **Kode Tiket (`ticket_code`)**: Format `SRV-YYMM-XXX` (contoh: `SRV-2611-001`), nomor urut reset tiap bulan atau auto-increment aman dari duplikasi.
+- **Kode Tiket (`ticket_code`)**: Format `SRV-YYMM-XXX` mengikuti bulan WIB (contoh `SRV-2611-001`). Nomor urut global diambil dari sequence PostgreSQL dan memiliki minimal tiga digit.
 - **Tracking Token (`tracking_token`)**: Gunakan `crypto.randomBytes(16).toString('hex')` (32 karakter acak aman) atau `crypto.randomUUID()`.
 - **Supabase Storage Bucket**: Buat bucket `order-photos` (public read untuk URL foto di Web Tracking, upload hanya diizinkan untuk user terautentikasi dengan role `ADMIN`/`TECHNICIAN`).
 - **Supabase Realtime**: Aktifkan publikasi Realtime pada tabel `service_orders` agar layar Teknisi menerima event perubahan status (`DISETUJUI` / `BATAL`) secara instan.
+
+## 3. Transaksi Order Phase 2
+
+Migrasi `supabase/migrations/0002_order_workflow.sql` menambahkan sequence `service_ticket_serial_seq` dan tiga fungsi yang hanya dapat dipanggil API server dengan peran Supabase `service_role`.
+API membaca kunci server dari `SUPABASE_SERVICE_ROLE_KEY` di `apps/web/.env.local`.
+
+- `next_service_ticket_serial(p_ticket_prefix)` mengambil nomor dari sequence dan melewati kode yang sudah dipakai dengan prefiks tersebut.
+- `create_service_order(...)` menggabungkan upsert customer berdasarkan nomor WA, pembuatan order, penyimpanan foto `DROP_OFF`, dan audit status awal dalam satu transaksi.
+- `transition_service_order(...)` memfilter perubahan berdasarkan ID dan status asal. Konfirmasi juga wajib cocok dengan status `PEMBAHASAN_HARGA`, dan pengambilan dari `SELESAI` mewajibkan pembayaran `PAID`. Jika perubahan berhasil, fungsi menulis audit status pada transaksi yang sama. Jika baris yang cocok kosong, API mengembalikan `409 Conflict`.

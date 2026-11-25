@@ -48,7 +48,7 @@
   - Jika `status === 'SELESAI'`: Tampilkan tagihan, tanggal `pickup_deadline`, disclaimer 5 hari kerja, dan panel **Bayar via QRIS** (tampilkan QRIS toko + upload bukti bayar jika belum `PAID`, atau badge **"LUNAS"** jika sudah `PAID`).
   - Jika `status === 'PENGEMBALIAN'`: Tampilkan instruksi ambil barang kembali + `pickup_deadline`.
   - Jika `status === 'KEDALUWARSA'`: Tampilkan banner informasi batas waktu pengambilan telah terlewati.
-- **Timeline Progres**: Daftar vertikal dari `status_logs` (waktu + status + catatan).
+- **Timeline Progres** menampilkan waktu dan status dari `status_logs` dalam daftar vertikal. Detail staf memuat catatan audit.
 - **Galeri Kondisi Awal**: Thumbnail foto `DROP_OFF` yang bisa diklik untuk diperbesar.
 
 ## 6. Pipeline Kompresi & Upload Foto Client-Side

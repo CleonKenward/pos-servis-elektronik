@@ -18,7 +18,7 @@ Nilai kolom `service_orders.status` wajib menggunakan salah satu enum string ber
 | :--- | :--- | :--- | :--- |
 | `BELUM_DIKERJAKAN` | *(Order Baru)* | Admin | Simpan order & foto awal, generate `ticket_code` & `tracking_token`, tulis `status_logs`, kirim WA bukti terima + link tracking. |
 | `PENGECEKAN` | `BELUM_DIKERJAKAN` | Teknisi | Assign `technician_id`, tulis `status_logs`, update timeline Web Tracking. |
-| `PEMBAHASAN_HARGA` | `PENGECEKAN` | Teknisi | Simpan `diagnosis`, `estimated_price`, isi `quote_sent_at = NOW()` (acuan cron H+2 & H+3 skip Minggu), kirim WA rincian + link Setuju/Batal. |
+| `PEMBAHASAN_HARGA` | `PENGECEKAN` | Teknisi / Admin | Simpan `diagnosis`, `estimated_price`, isi `quote_sent_at = NOW()` (acuan cron H+2 & H+3 skip Minggu), kirim WA rincian + link Setuju/Batal. |
 | `DISETUJUI` | `PEMBAHASAN_HARGA` | Customer (Web) / Admin / Teknisi (Manual WA) | Eksekusi **Atomic Update**, isi `approval_source` (`WEB` / `MANUAL_WA`), kunci tombol Web Tracking, kirim notifikasi real-time ke Teknisi. |
 | `BATAL` | `PEMBAHASAN_HARGA` | Customer (Web) / Admin / Teknisi / System (H+3) | Eksekusi **Atomic Update**, isi `approval_source` (`WEB` / `MANUAL_WA` / `AUTO_TIMEOUT`), kunci tombol Web Tracking, kirim notifikasi real-time ke Teknisi untuk merakit ulang unit. |
 | `DALAM_PENGERJAAN` | `DISETUJUI` | Teknisi | Tulis `status_logs`, update timeline Web Tracking. |
@@ -44,15 +44,16 @@ RETURNING *;
 - Frontend Web Tracking yang menerima `409` wajib langsung me-refresh data order dan menyembunyikan tombol Setuju/Batal.
 
 ## 4. Logika Penghitungan Hari Kerja (Skip Minggu)
-Semua batas waktu operasional toko melewati hari Minggu (`getDay() === 0`). Gunakan fungsi murni ini dengan zona waktu `Asia/Jakarta` (WIB):
+Semua batas waktu operasional toko melewati hari Minggu menurut kalender `Asia/Jakarta` (WIB). Helper menghitung hari tanpa bergantung pada zona waktu server.
 
 ```ts
 export function addWorkingDaysSkipSunday(startDate: Date, workingDays: number): Date {
+  const weekday = new Intl.DateTimeFormat("en", { timeZone: "Asia/Jakarta", weekday: "short" });
   const date = new Date(startDate.getTime());
   let added = 0;
   while (added < workingDays) {
-    date.setDate(date.getDate() + 1);
-    if (date.getDay() !== 0) {
+    date.setUTCDate(date.getUTCDate() + 1);
+    if (weekday.format(date) !== "Sun") {
       added++;
     }
   }
