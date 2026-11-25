@@ -3,11 +3,11 @@
 Codex wajib mengerjakan satu fase secara tuntas, memastikan test lulus, lalu mencentang (`[x]`) setiap item yang selesai.
 
 ## Phase 1 — Fondasi Monorepo, PWA, Auth & Database
-- [ ] Inisialisasi monorepo (`apps/web` dengan Next.js App Router + TypeScript + Tailwind + shadcn/ui, serta folder `services/wa-bot` dengan Node.js + TypeScript).
-- [ ] Konfigurasi PWA dasar (`manifest.webmanifest`, metadata viewport mobile, ikon placeholder).
-- [ ] Buat file migrasi SQL `supabase/migrations/0001_init.sql` (6 tabel + index sesuai `docs/03-database-schema.md`) dan file `supabase/seed.sql` (1 Admin, 1 Teknisi, 2 contoh order).
-- [ ] Setup Supabase client (browser & server), helper autentikasi, halaman `/login`, dan middleware proteksi role (`ADMIN` vs `TECHNICIAN`).
-- [ ] Buat template `.env.example` untuk `apps/web` dan `services/wa-bot`.
+- [x] Inisialisasi monorepo (`apps/web` dengan Next.js App Router + TypeScript + Tailwind + shadcn/ui, serta folder `services/wa-bot` dengan Node.js + TypeScript).
+- [x] Konfigurasi PWA dasar (`manifest.webmanifest`, metadata viewport mobile, ikon placeholder).
+- [x] Buat file migrasi SQL `supabase/migrations/0001_init.sql` (6 tabel + index sesuai `docs/03-database-schema.md`) dan file `supabase/seed.sql` (1 Admin, 1 Teknisi, 2 contoh order).
+- [x] Setup Supabase client (browser & server), helper autentikasi, halaman `/login`, dan middleware proteksi role (`ADMIN` vs `TECHNICIAN`).
+- [x] Buat template `.env.example` untuk `apps/web` dan `services/wa-bot`.
 
 ## Phase 2 — State Machine, API Inti, Atomic Update & Unit Test
 - [ ] Buat helper `normalizePhoneWa()`, `generateTicketCode()`, `generateTrackingToken()`, dan `addWorkingDaysSkipSunday()` (WIB).
