@@ -20,9 +20,17 @@ Membuat order servis baru, upsert customer berdasarkan `phone_wa`, simpan URL fo
 }
 ```
 - **Response `201 Created`**: Data order lengkap termasuk `ticket_code`, `tracking_token`, dan `trackingUrl`.
+- Form staf mengirim `uploadTicket` dari endpoint reservasi bersama URL foto yang memakai kode yang sama. Permintaan ulang dengan reservasi yang sama mengembalikan order yang sudah tersimpan.
+
+### `POST /api/orders/photo-ticket` (Role: `ADMIN`)
+Mengalokasikan kode dengan sequence tiket yang sama sebelum kamera mengunggah foto. Respons `201 Created` memuat `ticketCode`, `uploadTicket`, dan `expiresAt` (milidetik Unix). Reservasi ditandatangani server, berlaku satu jam, dan terikat ke Admin yang memintanya.
 
 ### `GET /api/orders?status=PENGECEKAN&search=SRV` (Role: `ADMIN`, `TECHNICIAN`)
 Mengambil daftar antrean order beserta nama customer, jumlah foto, dan info status pembayaran. Diurutkan terbaru atau berdasarkan prioritas status.
+`scope=work` tanpa filter status mengembalikan lima status antrean kerja Teknisi.
+
+### `GET /api/wa-bot/health` (Role: `ADMIN`)
+Proxy status bot yang memakai kunci bot di server dan mengembalikan `{ "data": { "online": true } }` saat status bot `connected`.
 
 ### `GET /api/orders/[id]` (Role: `ADMIN`, `TECHNICIAN`)
 Mengambil detail lengkap satu order: data customer, foto (`order_photos`), timeline (`status_logs`), dan riwayat `payments`.

@@ -27,10 +27,10 @@ Codex wajib mengerjakan satu fase secara tuntas, memastikan test lulus, lalu men
 - [x] Pasang `node-cron` pukul 09.00 WIB di `services/wa-bot` untuk memanggil `/api/cron/daily`.
 
 ## Phase 4 — Aplikasi HP Admin & Teknisi + Kompresi Foto
-- [ ] Bangun helper kompresi gambar client-side (`browser-image-compression`, max 1080px, `< 300 KB`) dan uploader ke Supabase Storage `order-photos`.
-- [ ] Bangun UI Admin: Dashboard antrean + filter status + pencarian, Form Terima Barang dengan kamera HP, dan halaman Detail Order (termasuk tombol konfirmasi Manual WA).
-- [ ] Bangun UI Teknisi: Antrean kerja terfilter, halaman Detail Teknisi + Form Diagnosa & Harga + tombol progres status.
-- [ ] Integrasikan **Supabase Realtime** di layar Teknisi agar muncul toast + suara notifikasi seketika saat order berstatus `DISETUJUI` atau `BATAL`.
+- [x] Bangun helper kompresi gambar client-side (`browser-image-compression`, max 1080px, `< 300 KB`) dan uploader ke Supabase Storage `order-photos`.
+- [x] Bangun UI Admin: Dashboard antrean + filter status + pencarian, Form Terima Barang dengan kamera HP, dan halaman Detail Order (termasuk tombol konfirmasi Manual WA).
+- [x] Bangun UI Teknisi: Antrean kerja terfilter, halaman Detail Teknisi + Form Diagnosa & Harga + tombol progres status.
+- [x] Integrasikan **Supabase Realtime** di layar Teknisi agar muncul toast + suara notifikasi seketika saat order berstatus `DISETUJUI` atau `BATAL`.
 
 ## Phase 5 — Web Monitoring / Tracking Customer (`/track/[token]`)
 - [ ] Bangun halaman publik `/track/[token]` yang responsif mobile-first tanpa login.

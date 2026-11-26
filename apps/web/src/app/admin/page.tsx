@@ -1,5 +1,5 @@
-import { StaffHome } from "@/components/staff-home";
+import { OrderQueue } from "@/components/staff/queue";
 
 export default function Page() {
-  return <StaffHome title="Admin / Kasir" />;
+  return <OrderQueue role="admin" />;
 }

@@ -1,6 +1,7 @@
 import { adminClient } from "../supabase/admin";
 import { apiData, ApiError, parseOrderId, parseTrackingToken, requireStaff } from "./http";
 import { isOrderStatus } from "./state-machine";
+import { technicianStatuses } from "./staff-ui";
 
 function literalSearch(value: string) {
   // PostgreSQL treats everything after ***= literally. Quote the PostgREST value separately.
@@ -31,6 +32,7 @@ export async function listOrders(request: Request): Promise<Response> {
     .order("id", { ascending: false });
 
   if (status !== null) query.eq("status", status);
+  else if (params.get("scope") === "work") query.in("status", technicianStatuses);
   if (search) {
     const term = literalSearch(search);
     const phone = /^\+?\d[\d\s-]*$/.test(search)

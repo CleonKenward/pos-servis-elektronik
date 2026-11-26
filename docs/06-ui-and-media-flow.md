@@ -61,4 +61,5 @@ Implementasikan helper di `apps/web/src/lib/media/compressImage.ts` menggunakan 
    - `useWebWorker: true`
 2. Upload hasil kompresi langsung ke Supabase Storage bucket `order-photos` dengan path:
    `orders/{ticket_code}/{timestamp}_{index}.webp`
-3. Kirim array URL publik hasil upload bersama payload `POST /api/orders`.
+   Gunakan ekstensi `.jpg` untuk hasil fallback JPEG. Ambil kode tiket dari `POST /api/orders/photo-ticket` sebelum mulai upload.
+3. Kirim array URL publik hasil upload bersama `uploadTicket` pada payload `POST /api/orders`.

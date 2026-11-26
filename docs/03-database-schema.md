@@ -124,6 +124,7 @@ CREATE INDEX idx_payments_order_id ON payments(order_id);
 - **Tracking Token (`tracking_token`)**: Gunakan `crypto.randomBytes(16).toString('hex')` (32 karakter acak aman) atau `crypto.randomUUID()`.
 - **Supabase Storage Bucket**: Buat bucket `order-photos` (public read untuk URL foto di Web Tracking, upload hanya diizinkan untuk user terautentikasi dengan role `ADMIN`/`TECHNICIAN`).
 - **Supabase Realtime**: Aktifkan publikasi Realtime pada tabel `service_orders` agar layar Teknisi menerima event perubahan status (`DISETUJUI` / `BATAL`) secara instan.
+- Migrasi `0003_realtime_order_status.sql` mengatur `REPLICA IDENTITY FULL` pada `service_orders` agar event `UPDATE` bisa menyertakan status sebelum perubahan. Layar Teknisi membandingkannya dengan status baru untuk memicu notifikasi keputusan.
 
 ## 3. Transaksi Order Phase 2
 

@@ -1,9 +1,9 @@
 import {
-  addWorkingDaysSkipSunday, formatJakartaDate, generateTicketCode, generateTrackingToken,
-  normalizePhoneWa, ticketCodePrefix,
+  addWorkingDaysSkipSunday, formatJakartaDate, normalizePhoneWa,
 } from "./helpers";
 import { ApiError, apiData, parseOrderId, parseTrackingToken, readJsonObject, requireStaff } from "./http";
 import { notifyOrder, type NotificationOrder } from "./notifications";
+import { allocateOrderTicket, assertPhotoPaths, readPhotoTicket } from "./photo-ticket";
 import { isOrderStatus, validateTransition, type ActorType, type OrderStatus, type PaymentStatus } from "./state-machine";
 import { adminClient } from "../supabase/admin";
 
@@ -52,15 +52,12 @@ export async function createOrder(request: Request): Promise<Response> {
   }
 
   const db = adminClient();
-  const now = new Date();
-  const trackingToken = generateTrackingToken();
+  const reserved = body.uploadTicket === undefined ? null : readPhotoTicket(body.uploadTicket, staff.id);
+  const { ticketCode, trackingToken } = reserved ?? await allocateOrderTicket(db);
+  if (reserved) assertPhotoPaths(photoUrls, ticketCode);
   const trackingUrl = new URL(`/track/${trackingToken}`, request.url).toString();
-  const { data: serial, error: serialError } = await db.rpc("next_service_ticket_serial", {
-    p_ticket_prefix: ticketCodePrefix(now),
-  });
-  if (serialError) throw serialError;
   const { data, error } = await db.rpc("create_service_order", {
-    p_ticket_code: generateTicketCode(now, serial),
+    p_ticket_code: ticketCode,
     p_tracking_token: trackingToken,
     p_customer_name: customerName,
     p_phone_wa: phoneWa,
@@ -70,6 +67,12 @@ export async function createOrder(request: Request): Promise<Response> {
     p_photo_urls: photoUrls,
     p_actor_id: staff.id,
   }).single();
+  if (reserved && error?.code === "23505") {
+    const { data: saved, error: lookupError } = await db.from("service_orders").select("*")
+      .eq("ticket_code", ticketCode).eq("tracking_token", trackingToken).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (saved) return apiData({ ...saved, trackingUrl }, 201);
+  }
   if (error) throw error;
   await notifyOrder(db, request.url, data as NotificationOrder, { customer: { name: customerName, phone_wa: phoneWa } });
   return apiData({ ...(data as Record<string, unknown>), trackingUrl }, 201);
