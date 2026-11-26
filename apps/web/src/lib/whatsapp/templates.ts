@@ -103,13 +103,13 @@ Link detail: ${trackingUrl}`;
 }
 
 export function pickupReceiptMessage({
-  customerName, ticketCode, deviceName, payment,
-}: Ticket & { payment?: { amount: number; method: "CASH" | "QRIS"; paidAt: string } }): string {
+  customerName, ticketCode, deviceName, payment, pickedUp = true,
+}: Ticket & { payment?: { amount: number; method: "CASH" | "QRIS"; paidAt: string }; pickedUp?: boolean }): string {
   if (!payment) {
     return `Terima kasih Kak ${customerName}! Unit untuk tiket ${ticketCode} (${deviceName}) sudah diserahkan.`;
   }
 
-  return `Terima kasih Kak ${customerName}! Pembayaran untuk tiket ${ticketCode} (${deviceName}) telah kami terima dan unit sudah diserahkan.
+  return `Terima kasih Kak ${customerName}! Pembayaran untuk tiket ${ticketCode} (${deviceName}) telah kami terima${pickedUp ? " dan unit sudah diserahkan" : ""}.
 - Total Dibayar: Rp${amountFormatter.format(payment.amount)}
 - Metode: ${payment.method}
 - Waktu: ${paidAtFormatter.format(new Date(payment.paidAt))} WIB

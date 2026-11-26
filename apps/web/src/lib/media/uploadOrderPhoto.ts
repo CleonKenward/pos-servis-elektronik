@@ -1,7 +1,7 @@
 "use client";
 
 import { browserClient } from "../supabase/browser";
-import { photoByteLimit } from "./compressImage";
+import { photoByteLimit } from "./limits";
 
 export async function uploadOrderPhoto(file: File, ticketCode: string, timestamp: number, index: number) {
   if (!file.size || file.size >= photoByteLimit || !["image/webp", "image/jpeg"].includes(file.type)) {

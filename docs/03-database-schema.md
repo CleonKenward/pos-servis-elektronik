@@ -134,3 +134,11 @@ API membaca kunci server dari `SUPABASE_SERVICE_ROLE_KEY` di `apps/web/.env.loca
 - `next_service_ticket_serial(p_ticket_prefix)` mengambil nomor dari sequence dan melewati kode yang sudah dipakai dengan prefiks tersebut.
 - `create_service_order(...)` menggabungkan upsert customer berdasarkan nomor WA, pembuatan order, penyimpanan foto `DROP_OFF`, dan audit status awal dalam satu transaksi.
 - `transition_service_order(...)` memfilter perubahan berdasarkan ID dan status asal. Konfirmasi juga wajib cocok dengan status `PEMBAHASAN_HARGA`, dan pengambilan dari `SELESAI` mewajibkan pembayaran `PAID`. Jika perubahan berhasil, fungsi menulis audit status pada transaksi yang sama. Jika baris yang cocok kosong, API mengembalikan `409 Conflict`.
+
+## 4. Pembayaran dan Rekap Phase 6
+
+Migrasi `0004_pos_payments.sql` menambahkan bucket privat `qris-proofs` dengan batas 299.999 byte dan tipe WebP/JPEG. Untuk bukti statis, `payments.proof_image_url` menyimpan path objek. API detail order memberikan URL bertanda tangan yang berlaku 15 menit kepada Admin saat bukti menunggu verifikasi.
+
+- `submit_qris_proof(...)` mengunci order dan menyimpan satu bukti `PENDING` dengan nominal dari `estimated_price`.
+- `record_pos_payment(...)` mengunci order yang sama, memverifikasi bukti QRIS terpilih atau membuat transaksi Cash, dan menyetel kedua status pembayaran ke `PAID`. Sisa bukti `PENDING` pada order menjadi `EXPIRED`. Jika barang langsung diserahkan, fungsi memakai `transition_service_order(...)` untuk menulis status dan audit pada transaksi yang sama.
+- `daily_pos_report(...)` menggunakan `payments.paid_at`, `service_orders.created_at`, dan `status_logs.created_at` dalam rentang tengah malam hingga sebelum tengah malam berikutnya di `Asia/Jakarta`. Indeks baru mendukung pemindaian berdasarkan waktu tersebut. Ketiga fungsi hanya tersedia untuk `service_role`.

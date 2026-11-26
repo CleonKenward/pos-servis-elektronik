@@ -35,6 +35,13 @@ export type OrderDetail = QueueOrder & {
   pickup_deadline: string | null;
   order_photos: { id: number; stage: string; photo_url: string }[];
   status_logs: { id: number; status: OrderStatus; created_at: string; actor_type: string; notes: string | null }[];
+  payments: {
+    id: string;
+    amount: number;
+    method: "CASH" | "QRIS";
+    status: "PENDING" | "PAID" | "EXPIRED";
+    proof_image_url: string | null;
+  }[];
 };
 
 export const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 2 });

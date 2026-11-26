@@ -1,7 +1,9 @@
 import { adminClient } from "../supabase/admin";
+import { proofBucket } from "../payments/proofs";
+import { getPaymentProvider } from "../payments/provider";
 import { apiData, apiRoute, ApiError, parseOrderId, parseTrackingToken, requireStaff } from "./http";
 import { isOrderStatus } from "./state-machine";
-import { technicianStatuses } from "./staff-ui";
+import { technicianStatuses, type OrderDetail } from "./staff-ui";
 
 function literalSearch(value: string) {
   // PostgreSQL treats everything after ***= literally. Quote the PostgREST value separately.
@@ -55,22 +57,41 @@ export async function listOrders(request: Request): Promise<Response> {
 }
 
 export async function getOrder(id: string): Promise<Response> {
-  await requireStaff();
+  const staff = await requireStaff();
   const orderId = parseOrderId(id);
-  const { data, error } = await adminClient()
+  const db = adminClient();
+  const { data, error } = await db
     .from("service_orders")
-    .select("*, customer:customers(*), order_photos(*), status_logs(*), payments(*)")
+    .select(`*, customer:customers(*), order_photos(*), status_logs(*),
+      payments(id::text, order_id, amount, method, status, qris_reference_id, proof_image_url, verified_by, paid_at, created_at)`)
     .eq("id", orderId)
     .order("id", { referencedTable: "order_photos" })
     .order("created_at", { referencedTable: "status_logs" })
     .order("id", { referencedTable: "status_logs" })
     .order("created_at", { referencedTable: "payments", ascending: false })
     .order("id", { referencedTable: "payments", ascending: false })
-    .maybeSingle();
+    .maybeSingle<OrderDetail>();
 
   if (error) throw error;
   if (!data) throw new ApiError(404, "NOT_FOUND", "Order servis tidak ditemukan.");
-  return apiData(data);
+  const proofPaths = staff.role === "ADMIN" && data.status === "SELESAI" && data.payment_status === "UNPAID"
+    ? data.payments.flatMap(({ method, status, proof_image_url }) =>
+      method === "QRIS" && status === "PENDING" && proof_image_url?.startsWith("orders/") ? [proof_image_url] : [])
+    : [];
+  const signedProofs = new Map<string, string>();
+  if (proofPaths.length) {
+    const { data: links, error: signingError } = await db.storage.from(proofBucket).createSignedUrls(proofPaths, 900);
+    if (signingError) console.error("Gagal membuka bukti QRIS", signingError.message);
+    for (const link of links ?? []) {
+      if (link.path && link.signedUrl) signedProofs.set(link.path, link.signedUrl);
+    }
+  }
+  return apiData({
+    ...data,
+    payments: data.payments.map((payment) => ({
+      ...payment, proof_image_url: signedProofs.get(payment.proof_image_url ?? "") ?? null,
+    })),
+  });
 }
 
 export function getTrackingResponse(token: string): Promise<Response> {
@@ -84,9 +105,12 @@ async function getTrackedOrder(token: string): Promise<Response> {
     .select(`
       ticket_code, device_name, initial_complaint, accessories, diagnosis, estimated_price,
       status, payment_status, pickup_deadline, photos:order_photos(photo_url, stage, created_at),
-      timeline:status_logs(status, created_at)
+      timeline:status_logs(status, created_at), pending:payments(status)
     `)
     .eq("tracking_token", trackingToken)
+    .eq("pending.method", "QRIS")
+    .eq("pending.status", "PENDING")
+    .limit(1, { referencedTable: "pending" })
     .order("id", { referencedTable: "photos" })
     .order("created_at", { referencedTable: "timeline" })
     .order("id", { referencedTable: "timeline" })
@@ -95,10 +119,9 @@ async function getTrackedOrder(token: string): Promise<Response> {
   if (error) throw error;
   if (!data) throw new ApiError(404, "NOT_FOUND", "Tiket servis tidak ditemukan.");
 
-  return apiData({
-    ...data,
-    qris: data.status === "SELESAI" && data.payment_status === "UNPAID"
-      ? { mode: "static", image_url: process.env.QRIS_IMAGE_URL || "/images/qris-toko.png", amount: data.estimated_price }
-      : null,
-  });
+  const { pending, ...order } = data;
+  const qris = order.status === "SELESAI" && order.payment_status === "UNPAID"
+    ? { ...getPaymentProvider().quote(order.estimated_price), proof_pending: pending.length > 0 }
+    : null;
+  return apiData({ ...order, qris });
 }

@@ -22,10 +22,10 @@
 3. **Detail Order & Kasir (`/admin/orders/[id]`)**:
    - Galeri foto kondisi awal, timeline `status_logs`, tombol ubah status manual (termasuk tombol **Setuju (Manual WA)** & **Batal (Manual WA)** saat status `PEMBAHASAN_HARGA`).
    - Panel **Kasir POS** saat status `SELESAI` atau `PENGEMBALIAN`:
-     - Jika `SELESAI`: pilihan bayar **Tunai (Cash)** atau **Verifikasi Bukti QRIS** (jika customer sudah upload bukti), tombol **"Tandai Lunas & Sudah Diambil"**.
+     - Jika `SELESAI`: pilihan bayar **Tunai (Cash)** atau **Verifikasi Bukti QRIS** (jika customer sudah upload bukti), dengan tombol untuk mencatat pelunasan saja atau **"Tandai Lunas & Sudah Diambil"**.
      - Jika `PENGEMBALIAN`: tombol **"Konfirmasi Barang Sudah Diambil Kembali"** (tanpa biaya).
 4. **Rekap Omzet Harian (`/admin/reports`)**:
-   - Date picker hari ini, ringkasan Total Cash, Total QRIS, Total Omzet, dan tabel transaksi lunas hari itu.
+   - Date picker dengan default hari ini WIB, ringkasan Total Cash, Total QRIS, Total Omzet, jumlah order masuk/selesai/diambil, dan tabel transaksi lunas.
 
 ## 4. Layar Teknisi (`/technician`)
 1. **Antrean Kerja (`/technician`)**:
@@ -45,7 +45,7 @@
 - **Bagian Header**: Nama Toko, Kode Tiket, Nama Unit, Badge Status Aktif yang jelas.
 - **Kartu Aksi Dinamis**:
   - Jika `status === 'PEMBAHASAN_HARGA'`: Tampilkan rincian diagnosa, estimasi biaya, dan dua tombol tegas: **Setuju Servis** (hijau) & **Batalkan** (merah) dengan dialog konfirmasi. Begitu diklik (atau jika menerima error `409`), kunci tombol dan tampilkan status terbaru.
-  - Jika `status === 'SELESAI'`: Tampilkan tagihan, tanggal `pickup_deadline`, disclaimer 5 hari kerja, dan panel **Bayar via QRIS** (tampilkan QRIS toko + upload bukti bayar jika belum `PAID`, atau badge **"LUNAS"** jika sudah `PAID`).
+  - Jika `status === 'SELESAI'`: Tampilkan tagihan, tanggal `pickup_deadline`, disclaimer 5 hari kerja, dan panel **Bayar via QRIS**. Tampilkan QRIS toko dan form bukti sebelum unggah, **"Menunggu Verifikasi Kasir"** setelah bukti dikirim, dan badge **"LUNAS"** setelah pembayaran disahkan. Badge tetap terlihat saat barang sudah diambil.
   - Jika `status === 'PENGEMBALIAN'`: Tampilkan instruksi ambil barang kembali + `pickup_deadline`.
   - Jika `status === 'KEDALUWARSA'`: Tampilkan banner informasi batas waktu pengambilan telah terlewati.
 - **Timeline Progres** menampilkan waktu dan status dari `status_logs` dalam daftar vertikal. Detail staf memuat catatan audit.
@@ -63,3 +63,4 @@ Implementasikan helper di `apps/web/src/lib/media/compressImage.ts` menggunakan 
    `orders/{ticket_code}/{timestamp}_{index}.webp`
    Gunakan ekstensi `.jpg` untuk hasil fallback JPEG. Ambil kode tiket dari `POST /api/orders/photo-ticket` sebelum mulai upload.
 3. Kirim array URL publik hasil upload bersama `uploadTicket` pada payload `POST /api/orders`.
+4. Untuk bukti QRIS, pakai helper kompresi yang sama dan kirim file ke `POST /api/track/[token]/qris-proof` untuk disimpan oleh server di bucket privat `qris-proofs`.

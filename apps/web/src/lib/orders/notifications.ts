@@ -8,6 +8,7 @@ import type { OrderStatus, PaymentStatus } from "./state-machine";
 type Database = ReturnType<typeof adminClient>;
 type Customer = { name: string; phone_wa: string };
 type Recipient = { customer: Customer } | { orderId: string };
+type ReceiptPayment = { amount: number; method: "CASH" | "QRIS"; paidAt: string };
 
 export type NotificationOrder = {
   status: OrderStatus;
@@ -43,22 +44,28 @@ async function findPayment(db: Database, orderId: string) {
   return data ? { amount: data.amount, method: data.method, paidAt: data.paid_at } : undefined;
 }
 
-export async function notifyOrder(db: Database, requestUrl: string, order: NotificationOrder, recipient: Recipient) {
+export async function notifyOrder(
+  db: Database, requestUrl: string, order: NotificationOrder, recipient: Recipient, recordedPayment?: ReceiptPayment,
+) {
   const { status, ticket_code: ticketCode } = order;
-  if (status !== "BELUM_DIKERJAKAN" && status !== "PEMBAHASAN_HARGA" && status !== "SELESAI"
-    && status !== "PENGEMBALIAN" && status !== "SUDAH_DIAMBIL") return;
+  const sendsOrderMessage = status === "BELUM_DIKERJAKAN" || status === "PEMBAHASAN_HARGA"
+    || status === "SELESAI" || status === "PENGEMBALIAN";
+  if (!recordedPayment && !sendsOrderMessage && status !== "SUDAH_DIAMBIL") return;
 
+  const event = recordedPayment && status !== "SUDAH_DIAMBIL" ? "PAYMENT_PAID" : status;
   try {
     const customer = await findCustomer(db, recipient);
     const service = { customerName: customer.name, ticketCode, deviceName: order.device_name };
     let message: string;
 
-    if (status === "SUDAH_DIAMBIL") {
+    if (recordedPayment) {
+      message = pickupReceiptMessage({ ...service, payment: recordedPayment, pickedUp: status === "SUDAH_DIAMBIL" });
+    } else if (status === "SUDAH_DIAMBIL") {
       const payment = order.payment_status === "PAID" && "orderId" in recipient
         ? await findPayment(db, recipient.orderId)
         : undefined;
       message = pickupReceiptMessage({ ...service, payment });
-    } else {
+    } else if (sendsOrderMessage) {
       const serviceWithLink = { ...service, trackingUrl: buildTrackingUrl(order.tracking_token, requestUrl) };
       switch (status) {
         case "BELUM_DIKERJAKAN":
@@ -78,11 +85,11 @@ export async function notifyOrder(db: Database, requestUrl: string, order: Notif
           break;
         }
       }
-    }
+    } else return;
 
-    await sendWhatsApp(customer.phone_wa, message, { event: status, ticketCode });
+    await sendWhatsApp(customer.phone_wa, message, { event, ticketCode });
   } catch (error) {
     const detail = error instanceof Error ? error.message : "Gagal membaca data notifikasi.";
-    console.error("Gagal menyiapkan notifikasi WhatsApp", { event: status, ticketCode, detail });
+    console.error("Gagal menyiapkan notifikasi WhatsApp", { event, ticketCode, detail });
   }
 }

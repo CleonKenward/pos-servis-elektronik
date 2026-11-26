@@ -98,7 +98,7 @@ Link detail: {trackingUrl}
 ```
 Gunakan tanggal pengambilan jika tenggat melewati Minggu, atau "Hari ini" jika pengingat baru terkirim pada tanggal tenggat.
 
-7. **Struk Lunas Digital (`SUDAH_DIAMBIL`)**
+7. **Struk Lunas Digital (Pelunasan POS dan `SUDAH_DIAMBIL`)**
 ```text
 Terima kasih Kak {customerName}! Pembayaran untuk tiket {ticketCode} ({deviceName}) telah kami terima dan unit sudah diserahkan.
 - Total Dibayar: Rp{formattedAmount}
@@ -107,6 +107,7 @@ Terima kasih Kak {customerName}! Pembayaran untuk tiket {ticketCode} ({deviceNam
 
 Simpan pesan ini sebagai struk digital Anda. Semoga awet ya Kak!
 ```
+Saat pembayaran dicatat sebelum pengambilan, struk mengonfirmasi penerimaan pembayaran. Saat unit diserahkan, pesan pengambilan mencantumkan detail struk jika order sudah lunas, atau konfirmasi pengambilan untuk unit tanpa biaya.
 
 ---
 
@@ -117,9 +118,11 @@ Simpan pesan ini sebagai struk digital Anda. Semoga awet ya Kak!
   - Putar audio notifikasi singkat (opsional toggle mute) dan refresh daftar antrean otomatis.
 
 ## 4. Integrasi QRIS (MVP + Siap Upgrade)
-- Buat interface `PaymentProvider`:
+- Aplikasi memakai interface `PaymentProvider`:
   - **Default MVP (`QRIS_MODE=static`)**: Menampilkan gambar QRIS toko (`/images/qris-toko.png`) + nominal exact di Web Tracking + form upload bukti bayar (terkompresi `< 300 KB`), lalu Admin klik **Verifikasi Lunas** di halaman Kasir.
   - **Upgrade Opsional (`QRIS_MODE=midtrans_sandbox`)**: Generate QRIS dinamis dan aktifkan webhook `/api/webhooks/payment`.
+
+Atur `QRIS_IMAGE_URL` ke gambar QRIS resmi toko sebelum menerima pembayaran. Gambar bawaan hanya berisi contoh visual.
 
 ## 5. Cron Job Harian (Pukul 09.00 WIB)
 Dijalankan oleh `node-cron` di dalam `services/wa-bot/src/cron.ts` dengan jadwal:

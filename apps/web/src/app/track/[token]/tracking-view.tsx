@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { compressImage } from "@/lib/media/compressImage";
 import { dateTime, rupiah, statusLabel } from "@/lib/orders/staff-ui";
 import type { OrderStatus, PaymentStatus } from "@/lib/orders/state-machine";
+import type { QrisQuote } from "@/lib/payments/provider";
 
 export type TrackedOrder = {
   ticket_code: string;
@@ -14,6 +16,7 @@ export type TrackedOrder = {
   pickup_deadline: string | null;
   photos: { photo_url: string; stage: string }[];
   timeline: { status: OrderStatus; created_at: string }[];
+  qris: (QrisQuote & { proof_pending: boolean }) | null;
 };
 
 type Decision = "APPROVE" | "CANCEL";
@@ -42,6 +45,8 @@ export function TrackingView({ token, initialOrder, shopName }: {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [refreshFailed, setRefreshFailed] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [proofError, setProofError] = useState("");
   const confirmation = useRef<HTMLDialogElement>(null);
   const lightbox = useRef<HTMLDialogElement>(null);
   const endpoint = `/api/track/${encodeURIComponent(token)}`;
@@ -89,6 +94,35 @@ export function TrackingView({ token, initialOrder, shopName }: {
     }
   }
 
+  async function submitProof(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (uploading || !order.qris || order.qris.proof_pending) return;
+    const file = new FormData(event.currentTarget).get("proof");
+    if (!(file instanceof File) || !file.size) {
+      setProofError("Pilih file gambar bukti pembayaran.");
+      return;
+    }
+    setUploading(true);
+    setProofError("");
+    try {
+      const compressed = await compressImage(file);
+      const response = await fetch(`${endpoint}/qris-proof`, {
+        method: "POST", headers: { "Content-Type": compressed.type }, body: compressed,
+      });
+      if (response.ok) {
+        setOrder((last) => last.qris ? { ...last, qris: { ...last.qris, proof_pending: true } } : last);
+      } else {
+        const body = await response.json().catch(() => null);
+        setProofError(body?.error?.message || "Bukti pembayaran gagal dikirim. Coba lagi.");
+      }
+      if (response.ok || response.status === 409) await refreshOrder();
+    } catch (error) {
+      setProofError(error instanceof Error ? error.message : "Bukti pembayaran gagal dikirim. Coba lagi.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   return (
     <main className="tracking-shell">
       <header className="tracking-header">
@@ -96,6 +130,7 @@ export function TrackingView({ token, initialOrder, shopName }: {
         <p className="mt-5 font-mono text-sm text-emerald-100">{order.ticket_code}</p>
         <h1 className="my-2 text-3xl leading-tight">{order.device_name}</h1>
         <span className="order-status" data-status={order.status}>{statusLabel[order.status]}</span>
+        {order.payment_status === "PAID" && <span className="ml-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-emerald-900">LUNAS</span>}
       </header>
 
       <div role="status" className={!busy && !notice ? "sr-only" : undefined}>
@@ -134,13 +169,43 @@ export function TrackingView({ token, initialOrder, shopName }: {
         <section className="tracking-card tracking-pickup" data-expired={order.status === "KEDALUWARSA"} aria-labelledby="pickup-heading">
           <h2 id="pickup-heading">{pickupHeading[status]}</h2>
           {order.status === "SELESAI" && (
-            <p>Tagihan servis <strong>{rupiah.format(order.estimated_price)}</strong>{order.payment_status === "PAID" && <span className="ml-2 font-bold text-emerald-800">LUNAS</span>}</p>
+            <p>Tagihan servis <strong>{rupiah.format(order.qris?.amount ?? order.estimated_price)}</strong></p>
           )}
           <p>Batas pengambilan <strong>{order.pickup_deadline
             ? <time dateTime={order.pickup_deadline}>{pickupDate.format(new Date(order.pickup_deadline))}</time>
             : "belum tercatat"}</strong></p>
           <p className="text-sm">Barang disimpan selama 5 hari kerja sejak siap diambil. Hari Minggu tidak dihitung. Setelah tenggat, tiket dinyatakan kedaluwarsa.</p>
           <p className="text-sm">{order.status === "KEDALUWARSA" ? "Hubungi toko untuk menanyakan ketersediaan barang." : "Tunjukkan kode tiket saat mengambil barang di toko."}</p>
+        </section>
+      )}
+
+      {order.qris && (
+        <section className="tracking-card" aria-labelledby="qris-heading">
+          <h2 id="qris-heading">Bayar via QRIS</h2>
+          {proofError && <p className="staff-error" role="alert">{proofError}</p>}
+          {order.qris.proof_pending ? (
+            <>
+              <p className="staff-success" role="status">Menunggu Verifikasi Kasir</p>
+              <button type="button" className="staff-button secondary justify-self-start" onClick={() => {
+                setProofError("");
+                void refreshOrder();
+              }}>Perbarui Status Pembayaran</button>
+            </>
+          ) : (
+            <>
+              <p>Bayar tepat <strong>{rupiah.format(order.qris.amount)}</strong>, lalu kirim foto atau tangkapan layar bukti pembayaran.</p>
+              {/* eslint-disable-next-line @next/next/no-img-element -- The shop can configure an external QRIS image. */}
+              <img className="h-auto w-56 max-w-full rounded-lg border border-slate-200" src={order.qris.image_url} width={224} height={224} alt="Kode QRIS toko" />
+              <form className="intake-section" onSubmit={submitProof}>
+                <label>Bukti pembayaran QRIS
+                  <input className="py-2" type="file" name="proof" accept="image/*" required disabled={uploading} />
+                </label>
+                <button type="submit" className="staff-button primary justify-self-start" disabled={uploading}>
+                  {uploading ? "Mengirim bukti…" : "Kirim Bukti Pembayaran"}
+                </button>
+              </form>
+            </>
+          )}
         </section>
       )}
 

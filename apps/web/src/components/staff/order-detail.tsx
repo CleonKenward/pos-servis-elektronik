@@ -7,6 +7,7 @@ import { dateTime, rupiah, statusLabel, type OrderDetail } from "@/lib/orders/st
 import type { OrderStatus } from "@/lib/orders/state-machine";
 import { StatusBadge } from "./queue";
 import { useOrderRevision } from "./realtime";
+import { CashierPanel } from "./cashier";
 
 type Action = { target: OrderStatus; label: string; notes?: string };
 const technicianActions: Partial<Record<OrderStatus, Action>> = {
@@ -61,16 +62,17 @@ export function StaffOrderDetail({ id, role }: { id: string; role: "admin" | "te
   const admin = role === "admin";
   const locked = submitting || result?.revision !== revision;
   const technicianAction = order && !admin ? technicianActions[order.status] : undefined;
-  const canPickUp = admin && order && (order.status === "PENGEMBALIAN" || (order.status === "SELESAI" && order.payment_status === "PAID"));
+  const showCashier = admin && order && (order.status === "SELESAI" || order.status === "PENGEMBALIAN");
 
-  async function submitMutation(endpoint: "status" | "quote", body: unknown) {
+  async function submitMutation(endpoint: "status" | "quote" | "payments", body: unknown) {
     setSubmitting(true);
     setConfirm(undefined);
     setMessage("");
     setError("");
     try {
       await sendJson(`${path}/${endpoint}`, endpoint === "status" ? "PATCH" : "POST", body);
-      setMessage(endpoint === "quote" ? "Penawaran tersimpan." : "Status tiket diperbarui.");
+      setMessage(endpoint === "quote" ? "Penawaran tersimpan."
+        : endpoint === "payments" ? "Pembayaran lunas tercatat." : "Status tiket diperbarui.");
       setRefresh((last) => last + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Perubahan gagal disimpan.");
@@ -113,7 +115,7 @@ export function StaffOrderDetail({ id, role }: { id: string; role: "admin" | "te
           <PhotoGallery photos={order.order_photos.filter((photo) => photo.stage === "DROP_OFF")} />
         </div>
         <div className="detail-stack">
-          {(technicianAction || (!admin && order.status === "PENGECEKAN") || (admin && order.status === "PEMBAHASAN_HARGA") || canPickUp || message || error) &&
+          {(technicianAction || (!admin && order.status === "PENGECEKAN") || (admin && order.status === "PEMBAHASAN_HARGA") || confirm || message || error) &&
             <section className="staff-card detail-section">
               <h2>Aksi tiket</h2>
               {error && <p className="staff-error" role="alert">{error}</p>}
@@ -127,7 +129,6 @@ export function StaffOrderDetail({ id, role }: { id: string; role: "admin" | "te
               {admin && order.status === "PEMBAHASAN_HARGA" && <div className="manual-actions">
                 {manualActions.map((action) => <button key={action.target} type="button" className={`staff-button ${action.target === "BATAL" ? "danger" : "primary"}`} disabled={locked} onClick={() => setConfirm(action)}>{action.label}</button>)}
               </div>}
-              {canPickUp && <button type="button" className="staff-button primary" disabled={locked} onClick={() => setConfirm({ target: "SUDAH_DIAMBIL", label: "Konfirmasi Barang Sudah Diambil" })}>Konfirmasi Barang Sudah Diambil</button>}
               {confirm && <div className="confirm-action">
                 <p>Simpan keputusan untuk <strong>{order.ticket_code}</strong>?</p>
                 <div className="manual-actions">
@@ -136,6 +137,11 @@ export function StaffOrderDetail({ id, role }: { id: string; role: "admin" | "te
                 </div>
               </div>}
             </section>}
+          {showCashier && <CashierPanel order={order} locked={locked}
+            onPayment={(payment) => void submitMutation("payments", payment)}
+            onPickup={() => act({ target: "SUDAH_DIAMBIL", label: "Simpan Pengambilan" })}
+            onRefresh={() => setRefresh((last) => last + 1)}
+          />}
           <section className="staff-card detail-section">
             <h2>Riwayat status</h2>
             {order.status_logs.length ? <ol className="timeline">

@@ -2,7 +2,7 @@
 
 import imageCompression from "browser-image-compression";
 
-export const photoByteLimit = 300_000;
+import { photoByteLimit } from "./limits";
 
 export async function compressImage(file: File): Promise<File> {
   if (!file.type.startsWith("image/")) throw new Error("Pilih file gambar.");

@@ -39,8 +39,8 @@ Codex wajib mengerjakan satu fase secara tuntas, memastikan test lulus, lalu men
 - [x] Tampilkan informasi tenggat pengambilan 5 hari kerja (skip Minggu) beserta disclaimer.
 
 ## Phase 6 — Modul Kasir POS (Cash & QRIS) & Rekap Omzet
-- [ ] Bangun endpoint `POST /api/orders/[id]/payments`, `POST /api/track/[token]/qris-proof`, dan `GET /api/reports/daily`.
-- [ ] Tambahkan panel bayar QRIS Statis + upload bukti bayar (terkompresi) di Web Tracking saat status `SELESAI`.
-- [ ] Bangun panel Kasir POS di halaman Detail Order Admin (bayar Cash, verifikasi bukti QRIS, tombol Selesai & Ambil -> kirim WA struk digital).
-- [ ] Bangun halaman Rekap Omzet Harian (`/admin/reports`).
-- [ ] Lakukan pengujian end-to-end 1 siklus penuh (Input Admin -> Cek Teknisi -> Harga -> ACC Web -> Selesai -> Bayar -> Struk WA).
+- [x] Bangun endpoint `POST /api/orders/[id]/payments`, `POST /api/track/[token]/qris-proof`, dan `GET /api/reports/daily`.
+- [x] Tambahkan panel bayar QRIS Statis + upload bukti bayar (terkompresi) di Web Tracking saat status `SELESAI`.
+- [x] Bangun panel Kasir POS di halaman Detail Order Admin (bayar Cash, verifikasi bukti QRIS, tombol Selesai & Ambil -> kirim WA struk digital).
+- [x] Bangun halaman Rekap Omzet Harian (`/admin/reports`).
+- [x] Lakukan pengujian end-to-end 1 siklus penuh (Input Admin -> Cek Teknisi -> Harga -> ACC Web -> Selesai -> Bayar -> Struk WA).

@@ -73,10 +73,12 @@ Mencatat pembayaran Cash atau memverifikasi pembayaran QRIS statis.
   "markAsPickedUp": true
 }
 ```
-- Mengubah `payments.status = 'PAID'`, `service_orders.payment_status = 'PAID'`, opsional langsung pindah status ke `SUDAH_DIAMBIL`, dan mengirim WA struk lunas digital.
+- Untuk QRIS, gunakan `method: "QRIS"` dan sertakan `paymentId` dari bukti `PENDING` pada detail order. Detail untuk Admin memuat URL sementara untuk membuka bukti.
+- Hanya order `SELESAI` dengan pembayaran `UNPAID` yang menerima pelunasan. Nominal harus sama dengan tagihan. Pembayaran ganda, nominal berbeda, dan bukti yang sudah berubah menghasilkan `409 Conflict`.
+- Respons `200 OK` berisi `{ "data": { "order": ..., "payment": ... } }`. Kedua status pembayaran menjadi `PAID`. Jika `markAsPickedUp` bernilai `true`, status order menjadi `SUDAH_DIAMBIL` dan audit ditulis dalam transaksi yang sama. Struk WhatsApp dikirim setelah transaksi tersimpan.
 
 ### `GET /api/reports/daily?date=2026-11-25` (Role: `ADMIN`)
-Menampilkan rekap omzet harian (total Cash, total QRIS, total keseluruhan, jumlah order masuk, dan jumlah order selesai/diambil pada tanggal tersebut).
+Respons `data` memuat `date`, `totalCash`, `totalQris`, `totalRevenue`, `ordersReceived`, `ordersCompleted`, `ordersPickedUp`, `ordersCompletedOrPickedUp`, dan `transactions`. Daftar berisi transaksi `PAID` menurut `paid_at`, dari terbaru, dengan ID order dan transaksi, tiket, unit, nama customer, metode, nominal, dan waktu bayar. Jumlah selesai dan diambil berdasarkan audit. `ordersCompletedOrPickedUp` menghitung satu kali per tiket meski kedua status terjadi pada tanggal yang sama. Semua hitungan mengikuti tanggal kalender WIB. Tanggal yang tidak valid menghasilkan `400 Bad Request`.
 
 ---
 
@@ -87,7 +89,7 @@ Mengambil data publik order untuk Web Monitoring:
 - `ticket_code`, `device_name`, `initial_complaint`, `accessories`, `diagnosis`, `estimated_price`, `status`, `payment_status`, `pickup_deadline`, `photos`, `timeline` (`status_logs`), serta info pembayaran QRIS jika `status === 'SELESAI'`.
 - **Privasi**: Jangan kembalikan nomor HP penuh customer atau data internal staf (`email`, `fcm_token`). Return `404` jika token tidak ditemukan.
 - Setiap entri `timeline` publik berisi `status` dan `created_at`. Catatan dan identitas pencatat tersedia di detail staf.
-- Untuk order `SELESAI` yang belum dibayar, `qris` berisi `mode: "static"`, `image_url`, dan `amount` dalam rupiah. `QRIS_IMAGE_URL` mengatur URL gambar dan menggunakan `/images/qris-toko.png` secara default. `qris` bernilai `null` untuk kondisi lain.
+- Untuk order `SELESAI` yang belum dibayar, `qris` berisi `mode: "static"`, `image_url`, `amount` dalam rupiah, dan boolean `proof_pending`. `QRIS_IMAGE_URL` mengatur URL gambar dan menggunakan `/images/qris-toko.png` secara default. `qris` bernilai `null` untuk kondisi lain. File bukti hanya dapat dibuka oleh Admin.
 
 ### `POST /api/track/[token]/confirm`
 Eksekusi tombol **Setuju Servis** atau **Batalkan** oleh Customer.
@@ -102,7 +104,7 @@ Eksekusi tombol **Setuju Servis** atau **Batalkan** oleh Customer.
 - **Error `409 Conflict`**: Jika status bukan lagi `PEMBAHASAN_HARGA` (misalnya sudah dikonfirmasi Admin lewat chat WA atau sudah timeout H+3).
 
 ### `POST /api/track/[token]/qris-proof`
-*(Untuk mode QRIS Statis)* Customer mengunggah foto bukti bayar QRIS saat status `SELESAI` dan `payment_status = 'UNPAID'`. Menyimpan record `payments` dengan `status = 'PENDING'` agar Admin bisa verifikasi di aplikasi kasir.
+Customer mengirim isi file terkompresi sebagai request body dengan `Content-Type: image/webp` atau `image/jpeg`. Endpoint memvalidasi ukuran di bawah 300 KB, mengunggah file ke bucket privat Supabase, dan menyimpan record `payments` dengan `status = 'PENDING'` saat order `SELESAI` dan `UNPAID`. Respons `201 Created` berisi `{ "data": { "status": "PENDING" } }`. Tiket yang sudah punya bukti pending atau sudah tidak memenuhi kondisi menghasilkan `409 Conflict`. File terlalu besar menghasilkan `413 Payload Too Large`.
 
 ---
 
