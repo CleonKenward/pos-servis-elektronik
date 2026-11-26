@@ -1,5 +1,5 @@
 import { adminClient } from "../supabase/admin";
-import { apiData, ApiError, parseOrderId, parseTrackingToken, requireStaff } from "./http";
+import { apiData, apiRoute, ApiError, parseOrderId, parseTrackingToken, requireStaff } from "./http";
 import { isOrderStatus } from "./state-machine";
 import { technicianStatuses } from "./staff-ui";
 
@@ -73,7 +73,11 @@ export async function getOrder(id: string): Promise<Response> {
   return apiData(data);
 }
 
-export async function getTrackedOrder(token: string): Promise<Response> {
+export function getTrackingResponse(token: string): Promise<Response> {
+  return apiRoute(() => getTrackedOrder(token));
+}
+
+async function getTrackedOrder(token: string): Promise<Response> {
   const trackingToken = parseTrackingToken(token);
   const { data, error } = await adminClient()
     .from("service_orders")

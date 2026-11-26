@@ -33,10 +33,10 @@ Codex wajib mengerjakan satu fase secara tuntas, memastikan test lulus, lalu men
 - [x] Integrasikan **Supabase Realtime** di layar Teknisi agar muncul toast + suara notifikasi seketika saat order berstatus `DISETUJUI` atau `BATAL`.
 
 ## Phase 5 — Web Monitoring / Tracking Customer (`/track/[token]`)
-- [ ] Bangun halaman publik `/track/[token]` yang responsif mobile-first tanpa login.
-- [ ] Tampilkan galeri foto kondisi awal (`DROP_OFF`) dengan lightbox sederhana dan timeline vertikal dari `status_logs`.
-- [ ] Bangun tombol **Setuju Servis** & **Batalkan** dengan modal konfirmasi dan auto-refresh saat sukses atau terkena `409 Conflict`.
-- [ ] Tampilkan informasi tenggat pengambilan 5 hari kerja (skip Minggu) beserta disclaimer.
+- [x] Bangun halaman publik `/track/[token]` yang responsif mobile-first tanpa login.
+- [x] Tampilkan galeri foto kondisi awal (`DROP_OFF`) dengan lightbox sederhana dan timeline vertikal dari `status_logs`.
+- [x] Bangun tombol **Setuju Servis** & **Batalkan** dengan modal konfirmasi dan auto-refresh saat sukses atau terkena `409 Conflict`.
+- [x] Tampilkan informasi tenggat pengambilan 5 hari kerja (skip Minggu) beserta disclaimer.
 
 ## Phase 6 — Modul Kasir POS (Cash & QRIS) & Rekap Omzet
 - [ ] Bangun endpoint `POST /api/orders/[id]/payments`, `POST /api/track/[token]/qris-proof`, dan `GET /api/reports/daily`.
