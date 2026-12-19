@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function Button({ className, ...props }: ComponentProps<"button">) {
   return <button className={cn(
-    "min-h-11 rounded-md bg-primary px-5 font-semibold text-primary-foreground hover:brightness-90 focus-visible:outline-offset-2 disabled:opacity-60",
+    "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-center text-sm font-semibold leading-snug text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none",
     className
   )} {...props} />;
 }

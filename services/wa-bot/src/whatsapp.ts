@@ -1,4 +1,10 @@
-import { DisconnectReason, makeWASocket, useMultiFileAuthState } from "@whiskeysockets/baileys";
+import {
+  DisconnectReason,
+  fetchLatestWaWebVersion,
+  makeWASocket,
+  useMultiFileAuthState,
+  type WAVersion,
+} from "@whiskeysockets/baileys";
 import qrcode from "qrcode-terminal";
 import type { WhatsAppQueue } from "./queue.js";
 
@@ -10,6 +16,8 @@ export function startWhatsApp(queue: WhatsAppQueue) {
   let socket: ReturnType<typeof makeWASocket> | undefined;
   let reconnectTimer: NodeJS.Timeout | undefined;
   let reconnectDelay = 1_000;
+  let version: WAVersion | undefined;
+  let refreshVersion = false;
   let stopped = false;
 
   function scheduleReconnect() {
@@ -24,10 +32,15 @@ export function startWhatsApp(queue: WhatsAppQueue) {
     status = "connecting";
     try {
       auth ??= await useMultiFileAuthState("./auth_info");
+      if (refreshVersion) {
+        const latest = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(5_000) });
+        if (latest.isLatest) version = latest.version;
+      }
       if (stopped) return;
 
       const { state, saveCreds } = auth;
       const current = makeWASocket({
+        ...(version ? { version } : {}),
         auth: state,
         markOnlineOnConnect: false,
         syncFullHistory: false,
@@ -51,9 +64,14 @@ export function startWhatsApp(queue: WhatsAppQueue) {
             console.warn("Sesi WhatsApp telah keluar. Siapkan sesi baru lalu mulai ulang layanan.");
             return;
           }
+          refreshVersion = statusCode === 405;
+          if (refreshVersion) {
+            console.info("WhatsApp menolak koneksi (405). Memeriksa versi WhatsApp Web sebelum menghubungkan ulang.");
+          }
           scheduleReconnect();
         } else if (connection === "open") {
           status = "connected";
+          refreshVersion = false;
           reconnectDelay = 1_000;
           queue.setSender(async ({ phone, message }) => {
             await current.sendMessage(`${phone}@s.whatsapp.net`, { text: message });

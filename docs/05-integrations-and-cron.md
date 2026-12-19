@@ -8,6 +8,7 @@ Script berjalan sebagai proses Node.js terpisah di laptop kasir atau VPS, menggu
    - Gunakan `useMultiFileAuthState('./auth_info')` agar tidak perlu scan QR ulang saat restart.
    - Tampilkan QR code di terminal menggunakan `qrcode-terminal` saat pertama kali dijalankan atau jika sesi terputus.
    - Tangani `connection.update` untuk **auto-reconnect** otomatis (kecuali jika `DisconnectReason.loggedOut`).
+   - Jika WhatsApp menolak koneksi dengan kode `405`, ambil versi WhatsApp Web terkini sebelum mencoba koneksi ulang dengan sesi yang sama.
 2. **HTTP Server Internal (Express)**:
    - Wajib cek header `x-api-key` cocok dengan `WA_BOT_API_KEY`.
    - `GET /health`: Mengembalikan status koneksi WA (`connected` | `connecting` | `qr_required` | `disconnected`).
@@ -24,6 +25,8 @@ Buat interface `WhatsAppProvider` di `apps/web/src/lib/whatsapp/`:
 - `BaileysHttpProvider` (`WA_PROVIDER=baileys`): Mengirim `POST` ke `${WA_BOT_URL}/send` dengan header `x-api-key`. Kegagalan kirim WA tidak boleh menggagalkan penyimpanan database utama — catat error di log agar bisa di-retry.
 
 ### Menjalankan Bot
+
+Untuk menjalankan bot dan Cloudflare Tunnel yang terhubung ke Vercel dari laptop Windows, ikuti [panduan operasional](08-operations-runbook.md).
 
 Isi `services/wa-bot/.env` dari `.env.example` dan gunakan `WA_BOT_API_KEY` serta `CRON_SECRET` yang sama di `apps/web/.env.local`. Pertahankan `WA_PROVIDER=mock` untuk pengujian. Saat beralih ke `baileys`, arahkan `WA_BOT_URL` ke bot dan isi `WEB_APP_URL` di konfigurasi web dengan URL publik yang akan diterima customer.
 

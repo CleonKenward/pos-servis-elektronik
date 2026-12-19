@@ -2,7 +2,9 @@
 
 ## 1. Konfigurasi PWA (`apps/web`)
 - Sediakan `public/manifest.webmanifest` dengan `display: "standalone"`, nama aplikasi, warna tema, dan ikon `192x192` serta `512x512`.
-- Pastikan seluruh halaman Admin dan Teknisi dirancang **mobile-first** (nyaman dipakai satu tangan di layar HP, tombol besar min tinggi `44px`, navigasi bawah / bottom navigation bar untuk mobile).
+- Gunakan logo kabel berbentuk S di login, header, dan ikon PWA. Warna tema utama `#0C3B2E`, aksen `#FFBA00`, dan warna pendukung `#6D9773` dan `#BB8A52`.
+- Header staf dan pelanggan memakai gradasi hijau tua dengan garis aksen kuning. Navigasi staf menandai halaman aktif dengan warna aksen di HP dan hijau tua di desktop.
+- Rancang halaman staf **mobile-first** dengan kontrol utama minimal `44px` dan navigasi bawah yang mengikuti area aman layar. Pada layar desktop, gunakan navigasi samping.
 
 ## 2. Halaman Login & Routing Staf
 - `/login`: Login email & password via Supabase Auth. Redirect otomatis berdasarkan `users.role`:
@@ -11,10 +13,11 @@
 
 ## 3. Layar Admin / Kasir (`/admin`)
 1. **Dashboard Antrean (`/admin`)**:
-   - Filter cepat (chip/tab) berdasarkan status (`Semua`, `BELUM_DIKERJAKAN`, `PEMBAHASAN_HARGA`, `SELESAI`, `PENGEMBALIAN`, `SUDAH_DIAMBIL`, `KEDALUWARSA`).
+   - Ringkasan yang bisa diketuk untuk menampilkan semua tiket, tiket yang menunggu jawaban harga, dan servis selesai. Pemilih status menampilkan seluruh status servis.
    - Kolom pencarian berdasarkan kode tiket, nama customer, atau nomor WA.
    - Indikator status WA Bot (`Online` / `Offline`) di header.
 2. **Form Terima Barang (`/admin/orders/new`)**:
+   - Tampilkan indikator kelengkapan dan pintasan ke bagian pelanggan, barang, dan foto. Sediakan pilihan cepat untuk mengisi kelengkapan umum yang bisa diedit.
    - Input: Nama Customer, No. WA (auto-hint format `08...` / `628...`), Merek/Tipe Alat, Keluhan Awal, Kelengkapan.
    - Input Kamera/Galeri: `<input type="file" accept="image/*" capture="environment" multiple />` (maksimal 3 foto kondisi awal).
    - Preview foto + indikator ukuran sebelum & sesudah kompresi.
@@ -26,10 +29,11 @@
      - Jika `PENGEMBALIAN`: tombol **"Konfirmasi Barang Sudah Diambil Kembali"** (tanpa biaya).
 4. **Rekap Omzet Harian (`/admin/reports`)**:
    - Date picker dengan default hari ini WIB, ringkasan Total Cash, Total QRIS, Total Omzet, jumlah order masuk/selesai/diambil, dan tabel transaksi lunas.
+   - Sediakan pintasan Hari ini, Kemarin, dan panah antarhari. Visualisasikan proporsi omzet Tunai dan QRIS dari total harian, dan izinkan filter metode pada daftar transaksi lunas.
 
 ## 4. Layar Teknisi (`/technician`)
 1. **Antrean Kerja (`/technician`)**:
-   - Fokus tab kerja: `BELUM_DIKERJAKAN`, `PENGECEKAN`, `DISETUJUI` (prioritas tinggi), `DALAM_PENGERJAAN`, `BATAL` (perlu dirakit ulang).
+   - Ringkasan antrean kerja dengan filter cepat untuk servis yang disetujui dan sedang dikerjakan. Pemilih status mencakup `BELUM_DIKERJAKAN`, `PENGECEKAN`, `DISETUJUI` (prioritas tinggi), `DALAM_PENGERJAAN`, dan `BATAL` (perlu dirakit ulang).
    - Notifikasi real-time (toast + bunyi) setiap kali ada order berubah ke `DISETUJUI` atau `BATAL`.
 2. **Detail & Aksi Teknisi (`/technician/orders/[id]`)**:
    - Lihat foto kondisi awal & keluhan.

@@ -11,9 +11,13 @@
   "scripts": {
     "dev": "npm run dev -w apps/web",
     "build": "npm run build --workspaces",
-    "typecheck": "npm run typecheck --workspaces",
+    "typecheck": "npm run typecheck --workspaces && tsc -p scripts/tsconfig.json",
+    "setup:live": "node --experimental-strip-types scripts/setup-live-supabase.ts",
     "lint": "npm run lint --workspaces",
     "test": "npm test -w apps/web"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.80.0"
   },
   "devDependencies": {
     "@types/node": "^22",

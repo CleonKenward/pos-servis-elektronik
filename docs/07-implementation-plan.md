@@ -44,3 +44,10 @@ Codex wajib mengerjakan satu fase secara tuntas, memastikan test lulus, lalu men
 - [x] Bangun panel Kasir POS di halaman Detail Order Admin (bayar Cash, verifikasi bukti QRIS, tombol Selesai & Ambil -> kirim WA struk digital).
 - [x] Bangun halaman Rekap Omzet Harian (`/admin/reports`).
 - [x] Lakukan pengujian end-to-end 1 siklus penuh (Input Admin -> Cek Teknisi -> Harga -> ACC Web -> Selesai -> Bayar -> Struk WA).
+
+## Penyempurnaan Antarmuka Mobile
+- [x] Terapkan palet warna dan logo pada login, header, dan ikon PWA. Tambahkan navigasi bawah yang mengikuti area aman layar HP.
+- [x] Tata ulang antrean Admin dan Teknisi, formulir penerimaan, detail tiket, kasir, serta rekap omzet agar nyaman dipakai di layar kecil.
+- [x] Prioritaskan status dan tindakan pelanggan di Web Tracking, termasuk dialog persetujuan, pembayaran QRIS, riwayat, dan galeri foto.
+- [x] Verifikasi tampilan di browser desktop dan pada lebar layar HP 320–390 px menggunakan data sintetis.
+- [x] Beri warna pada header staf dan tracking, tambahkan indikator kelengkapan dan pintasan di Terima Barang, serta tambahkan pintasan tanggal, komposisi omzet, dan filter metode di Rekap.

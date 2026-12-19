@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTrackingResponse } from "@/lib/orders/queries";
+import { TrackingUnavailable } from "./tracking-shell";
 import { TrackingView, type TrackedOrder } from "./tracking-view";
 
 export const dynamic = "force-dynamic";
@@ -17,12 +18,10 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   if (response.status === 404) notFound();
   if (!response.ok) {
     return (
-      <main className="tracking-shell">
-        <section className="tracking-card">
-          <h1>Tiket belum bisa dimuat</h1>
-          <p>Layanan sedang bermasalah. Muat ulang halaman untuk mencoba lagi.</p>
-        </section>
-      </main>
+      <TrackingUnavailable
+        title="Tiket belum bisa dimuat"
+        description="Layanan sedang bermasalah. Muat ulang halaman untuk mencoba lagi."
+      />
     );
   }
 
